@@ -156,8 +156,34 @@ enum SelfTest {
             model.delete(shot.id)
             model.undo = nil
 
+            // Reminders: right click on a block > Nhắc nhở…
+            _ = model.add("Nộp báo cáo quý")
+            let report = model.visible.first!
+            @MainActor func reminder() -> Reminder? { model.book.entries.first { $0.id == report.id }?.reminder }
+            model.editReminder(report.id)
+            check("Nhắc nhở… opens the reminder editor for that block", model.reminderEditor == report.id)
+            model.reminderEditor = nil
+            let due = Day.adding(3, to: .now).addingTimeInterval(9 * 3600)
+            model.setReminder(report.id, Reminder(due: due, leadDays: 1))
+            check("Lưu keeps the reminder on the block", reminder() == Reminder(due: due, leadDays: 1))
+            check("Báo trước 1 ngày plans a notice a day early and one when due",
+                  Reminders.alerts(for: model.book.entries).filter { $0.entryID == report.id }.map(\.isLead) == [true, false])
+            model.setReminder(report.id, nil)
+            check("Bỏ nhắc nhở clears it, with Hoàn tác", reminder() == nil && model.undo != nil)
+            model.undoRemoval()
+            check("Hoàn tác brings the reminder back", reminder() == Reminder(due: due, leadDays: 1))
+            model.snooze(report.id)
+            check("Nhắc lại sau 10 phút moves it 10 minutes from now",
+                  reminder().map { abs($0.due.timeIntervalSinceNow - Reminders.snooze) < 5 } == true)
+            model.finishFromReminder(report.id)
+            check("Đánh dấu xong finishes the task, and its notifications stop",
+                  model.book.entries.first { $0.id == report.id }?.isDone == true
+                  && Reminders.alerts(for: model.book.entries).allSatisfy { $0.entryID != report.id })
+            check("tests schedule no real notifications", !ReminderCenter.isActive)
+
             model.flush()
-            check("the notes file reloads the same", Store.load().entries == model.book.entries)
+            check("the notes file reloads the same, reminders too", Store.load().entries == model.book.entries
+                  && Store.load().entries.contains { $0.reminder != nil })
 
             app.showPopover()
             try? await Task.sleep(for: .seconds(0.5))

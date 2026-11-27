@@ -26,6 +26,9 @@ final class AppModel {
     var pendingImages: [String] = []
     /// The image shown large over the popover.
     var viewer: ImageViewer?
+    /// The block whose reminder is being set, over the popover
+    /// (right click > Nhắc nhở…).
+    var reminderEditor: UUID?
     /// The walkthrough over the popover (GuideView): on first launch, and
     /// from ••• > Hướng dẫn sử dụng.
     var showsGuide = false
@@ -191,6 +194,40 @@ final class AppModel {
         ImageStore.prune(keeping: keep)
     }
 
+    // MARK: Reminders
+
+    /// Right click > Nhắc nhở…: the reminder editor over the popover.
+    func editReminder(_ id: UUID) {
+        viewer = nil
+        reminderEditor = id
+    }
+
+    /// Saves a block's reminder, or clears it with Undo. Asks macOS for
+    /// permission the first time.
+    func setReminder(_ id: UUID, _ reminder: Reminder?) {
+        guard let before = book.setReminder(id, reminder) else { return }
+        if reminder == nil {
+            undo = UndoNotice(message: L("Đã bỏ nhắc nhở"), entries: [before])
+        } else {
+            Task { await ReminderCenter.shared.requestPermission() }
+        }
+        changed(countsChanged: false)
+    }
+
+    /// Nhắc lại sau 10 phút, on a notification.
+    func snooze(_ id: UUID) {
+        book.snooze(id)
+        changed(countsChanged: false)
+    }
+
+    /// Đánh dấu xong, on a notification.
+    func finishFromReminder(_ id: UUID) {
+        guard let entry = book.entries.first(where: { $0.id == id }), entry.kind == .task, !entry.isDone else { return }
+        toggleDone(id)
+        undo = nil
+        flush()
+    }
+
     func setKind(_ id: UUID, _ kind: EntryKind) {
         book.setKind(id, kind)
         changed()
@@ -279,6 +316,7 @@ final class AppModel {
             try? await Task.sleep(for: delay)
             guard !Task.isCancelled, let self else { return }
             Store.save(self.book)
+            ReminderCenter.shared.sync(self.book)
         }
     }
 
@@ -286,6 +324,7 @@ final class AppModel {
     func flush() {
         saveTask?.cancel()
         Store.save(book)
+        ReminderCenter.shared.sync(book)
     }
 }
 
@@ -309,11 +348,21 @@ enum Prefs {
     static let appearanceKey = "appearance.mode"
     /// Set once the guide was finished or closed, so it opens by itself only once.
     static let guideSeenKey = "guide.seen"
+    /// Settings > Nhắc nhở.
+    static let remindersOnKey = "reminders.on"
+    static let reminderSoundKey = "reminders.sound"
+    static let reminderLeadKey = "reminders.leadDays"
 
     static var carryOver: Bool { UserDefaults.standard.object(forKey: carryOverKey) as? Bool ?? true }
     static var hotKey: Bool { UserDefaults.standard.object(forKey: hotKeyKey) as? Bool ?? true }
     static var guideSeen: Bool { UserDefaults.standard.bool(forKey: guideSeenKey) }
     static var focusMinutes: Int { UserDefaults.standard.object(forKey: focusMinutesKey) as? Int ?? 25 }
+    static var remindersOn: Bool { UserDefaults.standard.object(forKey: remindersOnKey) as? Bool ?? true }
+    static var reminderSound: ReminderSound {
+        UserDefaults.standard.string(forKey: reminderSoundKey).flatMap(ReminderSound.init) ?? .chime
+    }
+    /// Báo trước for a new reminder, in days.
+    static var reminderLead: Int { UserDefaults.standard.object(forKey: reminderLeadKey) as? Int ?? 1 }
     static var appearance: AppearanceMode {
         UserDefaults.standard.string(forKey: appearanceKey).flatMap(AppearanceMode.init) ?? .system
     }

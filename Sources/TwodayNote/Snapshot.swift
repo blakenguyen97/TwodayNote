@@ -6,7 +6,7 @@ import TwodayNoteKit
 /// Screenshot mode for agents.
 ///   APP_STORE=/tmp/TwodayNote-test.json APP_SNAPSHOT=/tmp/shots ~/Applications/TwodayNote.app/Contents/MacOS/TwodayNote
 /// opens the popover from the menu bar and writes day0-light.png, day0-dark.png
-/// … for each day, later-light.png (Xem sau), image-light.png (the image viewer), guide0-light.png …
+/// … for each day, later-light.png (Xem sau), reminder-light.png (the reminder editor), image-light.png (the image viewer), guide0-light.png …
 /// (each page of the guide), plus settings-light.png, update-light.png (a newer release waiting)
 /// and settings-dark.png, then quits.
 /// Each PNG gets a <name>-layout.json with the grid probes (tools/check-layout.swift).
@@ -43,6 +43,18 @@ enum Snapshot {
                     app.model.dayOffset = AppModel.laterTab
                     try? await Task.sleep(for: .seconds(0.8))
                     capture(app.popoverWindow, to: "\(dir)/later-\(mode).png")
+                }
+                if only == nil || only?.contains("reminder") == true,
+                   let entry = app.model.book.entries.first(where: { $0.reminder != nil && !$0.isDone && $0.day > app.model.today }) {
+                    // Tomorrow with the reminder editor open over it.
+                    if !app.popover.isShown { app.showPopover() }
+                    app.model.dayOffset = 1
+                    app.model.editReminder(entry.id)
+                    // Past the fade-in, which the open popover runs.
+                    try? await Task.sleep(for: .seconds(1.5))
+                    capture(app.popoverWindow, to: "\(dir)/reminder-\(mode).png")
+                    app.model.reminderEditor = nil
+                    try? await Task.sleep(for: .seconds(0.4))
                 }
                 if only == nil || only?.contains("focus") == true {
                     // Today with a Focus session 4 minutes in.

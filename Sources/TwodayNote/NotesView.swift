@@ -39,6 +39,14 @@ struct NotesView: View {
         }
         .animation(.snappy, value: model.viewer)
         .overlay {
+            if let id = model.reminderEditor, let entry = model.book.entries.first(where: { $0.id == id }) {
+                ReminderEditor(entry: entry)
+                    .id(id)
+                    .transition(.opacity)
+            }
+        }
+        .animation(Motion.change, value: model.reminderEditor)
+        .overlay {
             if model.showsGuide {
                 GuideView()
                     .transition(.opacity)
@@ -50,6 +58,8 @@ struct NotesView: View {
                 model.closeGuide()
             } else if model.viewer != nil {
                 model.viewer = nil
+            } else if model.reminderEditor != nil {
+                model.reminderEditor = nil
             } else {
                 AppDelegate.shared.closePopover()
             }
@@ -397,6 +407,9 @@ private struct EntryRow: View {
                 LinkInfo(link: link, isDone: entry.isDone) { model.openLink(entry) }
             }
             if showsText { text }
+            if let reminder = entry.reminder, !entry.isDone, entry.kind != .heading {
+                ReminderBadge(reminder: reminder) { model.editReminder(entry.id) }
+            }
             if !entry.images.isEmpty {
                 ImageStrip(names: entry.images, entryID: entry.id)
             }
@@ -440,6 +453,14 @@ private struct EntryMenu: View {
         }
         if entry.kind == .task {
             Button(entry.isDone ? L("Đánh dấu chưa xong") : L("Đánh dấu đã xong")) { model.toggleDone(entry.id) }
+        }
+        if entry.kind != .heading, !entry.isDone {
+            Button(entry.reminder == nil ? L("Nhắc nhở…") : L("Sửa nhắc nhở…"), systemImage: "bell") {
+                model.editReminder(entry.id)
+            }
+            if entry.reminder != nil {
+                Button(L("Bỏ nhắc nhở"), systemImage: "bell.slash") { model.setReminder(entry.id, nil) }
+            }
         }
         if !entry.isDone {
             Button(L("Dán ảnh"), systemImage: "photo.badge.plus") {

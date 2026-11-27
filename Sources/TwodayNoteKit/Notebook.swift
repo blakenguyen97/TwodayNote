@@ -32,6 +32,9 @@ public struct Entry: Codable, Identifiable, Hashable, Sendable {
     private var later: Bool?
     /// A GitHub or YouTube link in the text, with what the site said about it.
     public var link: LinkPreview?
+    /// A notification when it is due, and optionally days before.
+    /// Optional, so notes saved before reminders existed still load.
+    public var reminder: Reminder?
 
     public init(id: UUID = UUID(), text: String, kind: EntryKind, day: Date, order: Double,
                 isDone: Bool = false, createdAt: Date = .now, images: [String] = [], isLater: Bool = false) {
@@ -202,9 +205,10 @@ public struct Notebook: Codable, Sendable {
     public mutating func setKind(_ id: UUID, _ kind: EntryKind) {
         guard let i = index(of: id) else { return }
         entries[i].kind = kind
-        // Headings are plain titles: no link card.
+        // Headings are plain titles: no link card, no reminder.
         if kind == .heading {
             entries[i].link = nil
+            entries[i].reminder = nil
         } else if entries[i].link == nil {
             entries[i].link = LinkRef.find(in: entries[i].text).map(LinkPreview.init)
         }
@@ -212,6 +216,24 @@ public struct Notebook: Codable, Sendable {
             entries[i].isDone = false
             entries[i].doneAt = nil
         }
+    }
+
+    /// Sets or clears a block's reminder. Headings take none. Returns the
+    /// block as it was, for Undo, or nil when nothing changed.
+    @discardableResult
+    public mutating func setReminder(_ id: UUID, _ reminder: Reminder?) -> Entry? {
+        guard let i = index(of: id), entries[i].reminder != reminder,
+              reminder == nil || entries[i].kind != .heading else { return nil }
+        let before = entries[i]
+        entries[i].reminder = reminder
+        return before
+    }
+
+    /// "Nhắc lại sau 10 phút": the reminder fires again `after` from now.
+    /// Its early notice is then in the past, so only the due one fires.
+    public mutating func snooze(_ id: UUID, now: Date = .now, after: TimeInterval = Reminders.snooze) {
+        guard let i = index(of: id), entries[i].reminder != nil else { return }
+        entries[i].reminder?.due = now.addingTimeInterval(after)
     }
 
     /// Moves a block to the end of another day, also from Xem sau.

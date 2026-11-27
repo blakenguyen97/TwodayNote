@@ -39,10 +39,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     /// The language and mode last applied, so a Settings change is seen once.
     private var shownLang = Lang.current
     private var shownMode: AppearanceMode?
+    /// The reminder settings last applied, so notifications are redone once.
+    private var shownReminders: String?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
         NSApp.mainMenu = MainMenu.make()
+        // Before a notification that launched the app is delivered.
+        ReminderCenter.shared.start()
 
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         item.button?.image = StatusIcon.make(count: 0)
@@ -128,6 +132,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         popover.performClose(nil)
     }
 
+    /// A clicked reminder: the popover on the block's tab.
+    func showEntry(_ id: UUID) {
+        guard let entry = model.book.entries.first(where: { $0.id == id }) else {
+            showPopover()
+            return
+        }
+        model.showsGuide = false
+        if !popover.isShown { showPopover() }
+        if entry.isLater {
+            model.dayOffset = AppModel.laterTab
+        } else {
+            let offset = Day.daysLate(from: model.today, today: entry.day)
+            model.dayOffset = (0..<AppModel.dayCount).contains(offset) ? offset : 0
+        }
+    }
+
     /// ⌘V: an image on the clipboard goes into the popover's blocks; text
     /// pastes into the focused field as usual.
     @objc func pasteNote(_ sender: Any?) {
@@ -140,6 +160,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     func popoverDidClose(_ notification: Notification) {
         model.undo = nil
         model.viewer = nil
+        model.reminderEditor = nil
         model.flush()
     }
 
@@ -245,6 +266,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     func dayChanged() {
         model.refreshDay()
         updateStatusTitle()
+        // Tops up the notifications past the 60 macOS keeps.
+        ReminderCenter.shared.sync(model.book)
+        Task { await ReminderCenter.shared.refreshStatus() }
     }
 
     private func applyPrefs() {
@@ -262,6 +286,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             popover.appearance = NSApp.appearance
         }
         updateStatusTitle()
+        let reminders = "\(Prefs.remindersOn) \(Prefs.reminderSound.rawValue) \(Lang.current.rawValue)"
+        if reminders != shownReminders {
+            // The first time at launch: schedules what the notes ask for.
+            shownReminders = reminders
+            ReminderCenter.shared.sync(model.book)
+        }
         if Prefs.hotKey, hotKey == nil, !Store.isOverridden {
             // ⌃⌥N opens and closes the popover from any app.
             hotKey = HotKey(keyCode: HotKey.keyN, modifiers: HotKey.controlOption) { [weak self] in

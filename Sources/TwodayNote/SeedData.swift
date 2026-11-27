@@ -24,9 +24,17 @@ enum SeedData {
         book.add("* Widget nhỏ hiện 3 việc quan trọng nhất trong ngày", defaultKind: .task, day: today, images: sketches)
         book.add("- Mật khẩu wifi phòng họp đã đổi, hỏi lễ tân", defaultKind: .task, day: today)
         if let done { book.toggleDone(done.id) }
+        // A reminder later today, so the bell shows under the block.
+        if let review = book.entries.first(where: { $0.text.hasPrefix("Review PR") }) {
+            let hour = Calendar.current.dateInterval(of: .hour, for: .now)?.start ?? .now
+            book.setReminder(review.id, Reminder(due: hour.addingTimeInterval(2 * 3600)))
+        }
 
         let tomorrow = Day.adding(1, to: today)
-        book.add("Chuẩn bị demo sprint lúc 10h", defaultKind: .task, day: tomorrow)
+        if let demo = book.add("Chuẩn bị demo sprint lúc 10h", defaultKind: .task, day: tomorrow),
+           let ten = Calendar.current.date(bySettingHour: 10, minute: 0, second: 0, of: tomorrow) {
+            book.setReminder(demo.id, Reminder(due: ten, leadDays: 1))
+        }
         book.add("Đặt vé xe về quê cuối tuần", defaultKind: .task, day: tomorrow)
         book.add("- Mang sạc laptop dự phòng", defaultKind: .task, day: tomorrow)
 

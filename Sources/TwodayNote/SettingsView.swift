@@ -7,6 +7,7 @@ struct SettingsView: View {
     var body: some View {
         Form {
             GeneralSettings()
+            ReminderSettings()
             // Second, so the version and an update waiting show without scrolling.
             UpdateSettings()
             ShortcutList()
@@ -68,6 +69,64 @@ struct GeneralSettings: View {
                 Text(L("Task chưa tick của những ngày trước tự lên đầu danh sách hôm nay."))
             }
         }
+    }
+}
+
+/// Nhắc nhở: on or off, the sound, and how many days before a new
+/// reminder notifies. Each block's reminder is set from its right-click menu.
+private struct ReminderSettings: View {
+    @AppStorage(Prefs.remindersOnKey) private var on = true
+    @AppStorage(Prefs.reminderSoundKey) private var sound = ReminderSound.chime.rawValue
+    @AppStorage(Prefs.reminderLeadKey) private var lead = 1
+    private var center = ReminderCenter.shared
+
+    var body: some View {
+        Section(L("Nhắc nhở")) {
+            Toggle(isOn: $on) {
+                Text(L("Thông báo khi tới hạn"))
+                Text(L("Bấm chuột phải vào một mục > Nhắc nhở… để đặt ngày giờ."))
+            }
+            .onChange(of: on) { _, now in if now { Task { await center.requestPermission() } } }
+            if on, ReminderCenter.isActive, center.status == .denied {
+                LabeledContent {
+                    Button(L("Mở Cài đặt hệ thống")) { center.openSystemSettings() }
+                } label: {
+                    Text(L("macOS đang chặn thông báo của TwodayNote"))
+                        .foregroundStyle(.orange)
+                    Text(L("Bật lại trong Cài đặt hệ thống > Thông báo."))
+                }
+            } else if on, ReminderCenter.isActive, center.status == .notDetermined {
+                LabeledContent {
+                    Button(L("Cho phép")) { Task { await center.requestPermission() } }
+                } label: {
+                    Text(L("TwodayNote chưa được phép gửi thông báo"))
+                }
+            }
+            LabeledContent(L("Âm thanh")) {
+                HStack(spacing: Space.sm) {
+                    Picker(L("Âm thanh"), selection: $sound) {
+                        ForEach(ReminderSound.allCases) { Text($0.title).tag($0.rawValue) }
+                    }
+                    .labelsHidden()
+                    .fixedSize()
+                    Button(L("Nghe thử"), systemImage: "speaker.wave.2") {
+                        center.preview(ReminderSound(rawValue: sound) ?? .chime)
+                    }
+                    .labelStyle(.iconOnly)
+                    .help(L("Nghe thử"))
+                    .disabled(sound == ReminderSound.none.rawValue)
+                }
+            }
+            .disabled(!on)
+            Picker(selection: $lead) {
+                ForEach(Reminders.leadChoices, id: \.self) { Text(Reminders.leadTitle($0)).tag($0) }
+            } label: {
+                Text(L("Báo trước"))
+                Text(L("Cho nhắc nhở mới. Mỗi mục chọn lại được khi đặt."))
+            }
+            .disabled(!on)
+        }
+        .task { await center.refreshStatus() }
     }
 }
 

@@ -35,6 +35,8 @@ sed -e "s/__BUILD__/$(date +%Y%m%d%H%M)/" "$here/Info.plist.in" > "$app/Contents
 cp -X "$here/Resources/AppIcon.icns" "$app/Contents/Resources/"
 # The logo and name at the top of the popover, as build.sh copies them.
 cp -X "$here/Brand/$name-lockup-light.svg" "$here/Brand/$name-lockup-dark.svg" "$app/Contents/Resources/"
+# The reminder chime, as build.sh copies it.
+cp -X "$here/Sounds/$name-Reminder.wav" "$app/Contents/Resources/"
 xattr -cr "$app"
 
 identity=$(security find-identity -v -p codesigning 2>/dev/null | grep -m1 -o '"Developer ID Application: [^"]*"' | tr -d '"' || true)

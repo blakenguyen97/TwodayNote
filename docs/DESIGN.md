@@ -63,6 +63,8 @@ gom nhóm.
 | Kéo ảnh khi đã phóng to | kéo bằng chuột, hoặc cuộn hai ngón | — |
 | Sao chép / xoá ảnh / mở bằng Xem trước | menu chuột phải trên ảnh, thanh trên trình xem ảnh | — |
 | Đổi loại / dời ngày / cất vào Xem sau / xoá | menu chuột phải | — |
+| Đặt / sửa / bỏ nhắc nhở | menu chuột phải > Nhắc nhở… (mọi khối trừ tiêu đề, ở cả 3 tab); bấm nhãn chuông dưới khối | Return lưu, Esc huỷ |
+| Xong / nhắc lại sau 10 phút từ thông báo | nút trên thông báo của macOS; bấm thông báo mở popover ở tab của khối | — |
 | Mở link / sao chép link / sửa chữ của khối link | bấm vào tên hoặc thumbnail; menu chuột phải | — |
 | Sắp xếp lại | kéo thả | — |
 | Xoá việc đã xong | menu ••• | — |
@@ -83,6 +85,30 @@ checkbox tự tick, menu chuột phải mở ra, đồng hồ Focus đếm ngư�
 Demo chỉ chạy khi trang đang hiện; Reduce Motion và snapshot thấy một khung
 đứng yên. Đóng hay bấm "Bắt đầu dùng" ở trang cuối thì không tự mở lại nữa
 (`guide.seen`); mở lại bằng ••• > Hướng dẫn sử dụng.
+
+## Nhắc nhở
+
+Mỗi khối (task, ghi chú, ý tưởng; không phải tiêu đề) ở Hôm nay, Ngày mai hay
+Xem sau đặt được một nhắc nhở: chuột phải > Nhắc nhở… mở một lớp phủ kín
+popover với ba lựa chọn nhanh (Sau 1 giờ, Tối nay, Sáng mai), lịch, giờ, và
+"Báo trước" (Chỉ khi tới hạn, 1, 2, 3 ngày, 1 tuần). Báo trước N ngày là thêm
+một thông báo sớm N ngày, cùng giờ. Dưới chữ của khối có nhãn chuông
+("Ngày mai 10:00"), màu nhấn; tới hạn mà chưa xong thì chuyển cam. Bỏ nhắc nhở
+có Hoàn tác. Task đã xong thì không báo nữa.
+
+Thông báo là của macOS (UNUserNotificationCenter), lên lịch sẵn nên vẫn tới
+đúng giờ dù popover đóng. Sau mỗi lần lưu, app so danh sách cần có
+(`Reminders.alerts` trong Kit) với danh sách đang chờ và thêm/bớt phần chênh;
+id thông báo chứa giờ, chữ và âm thanh nên sửa gì cũng tự thay. macOS giữ 64
+thông báo gần nhất: app giữ 60, bổ sung khi qua ngày và khi Mac thức dậy.
+Thông báo của task có nút Đánh dấu xong; thông báo tới hạn có Nhắc lại sau 10 phút.
+
+Cài đặt > Nhắc nhở: bật/tắt, âm thanh (Chuông TwodayNote, mặc định của macOS,
+không âm thanh) với nút nghe thử, và Báo trước mặc định cho nhắc nhở mới (1
+ngày). Chuông TwodayNote là `Sounds/TwodayNote-Reminder.wav` do
+`tools/make_sound.swift` tạo: hai lượt bốn nốt chuông đi lên (G5 C6 E6 G6),
+khác hẳn tiếng một nốt của macOS để dễ nhận ra. Xin quyền thông báo lần đầu
+đặt nhắc nhở; bị chặn thì Cài đặt hiện nút mở Cài đặt hệ thống.
 
 ## Cập nhật
 
