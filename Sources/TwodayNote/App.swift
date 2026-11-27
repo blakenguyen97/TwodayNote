@@ -70,10 +70,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         updateStatusTitle()
         applyPrefs()
 
-        NotificationCenter.default.addObserver(self, selector: #selector(dayChanged),
-                                               name: .NSCalendarDayChanged, object: nil)
-        NotificationCenter.default.addObserver(self, selector: #selector(prefsChanged),
-                                               name: UserDefaults.didChangeNotification, object: nil)
+        // On the main queue: macOS posts the day change from a background
+        // thread (at midnight, and on waking after it), and UserDefaults posts
+        // from whichever thread wrote. Main-actor code called there traps.
+        observe(.NSCalendarDayChanged) { $0.dayChanged() }
+        observe(UserDefaults.didChangeNotification) { $0.applyPrefs() }
 
         // First launch: the popover opens with the guide. Not for tests and snapshots.
         if !Prefs.guideSeen && !Store.isOverridden || ProcessInfo.processInfo.environment["APP_GUIDE"] == "1" {
@@ -89,8 +90,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         }
         RunLoop.main.add(timer, forMode: .common)
         updateTimer = timer
-        NSWorkspace.shared.notificationCenter.addObserver(self, selector: #selector(didWake),
-                                                          name: NSWorkspace.didWakeNotification, object: nil)
+        observe(NSWorkspace.didWakeNotification, in: NSWorkspace.shared.notificationCenter) { $0.didWake() }
 
         SeedData.insertIfRequested(into: model)
         SelfTest.runIfRequested(model: model)
@@ -228,17 +228,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         button.imagePosition = .imageLeading
     }
 
-    @objc private func didWake() {
+    /// Calls `action` on the main thread, whichever thread posts `name`.
+    private func observe(_ name: Notification.Name, in center: NotificationCenter = .default,
+                         _ action: @escaping @MainActor (AppDelegate) -> Void) {
+        center.addObserver(forName: name, object: nil, queue: .main) { _ in
+            MainActor.assumeIsolated { action(AppDelegate.shared) }
+        }
+    }
+
+    private func didWake() {
+        // Asleep over midnight: the day may have changed meanwhile.
+        dayChanged()
         Updater.shared.checkIfDue()
     }
 
-    @objc private func dayChanged() {
+    func dayChanged() {
         model.refreshDay()
         updateStatusTitle()
-    }
-
-    @objc private func prefsChanged() {
-        applyPrefs()
     }
 
     private func applyPrefs() {

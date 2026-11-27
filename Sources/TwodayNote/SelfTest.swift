@@ -59,6 +59,18 @@ enum SelfTest {
             model.refreshDay()
             check("unfinished tasks from yesterday carry over", model.visible.first?.text == "Việc hôm qua")
 
+            // macOS posts the day change from a background thread, at midnight
+            // and on waking after it. Before 0.4.2 that quit the app.
+            await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
+                DispatchQueue.global().async {
+                    NotificationCenter.default.post(name: .NSCalendarDayChanged, object: nil)
+                    NotificationCenter.default.post(name: UserDefaults.didChangeNotification, object: UserDefaults.standard)
+                    done.resume()
+                }
+            }
+            try? await Task.sleep(for: .seconds(0.3))
+            check("a day change posted from a background thread keeps the app running", model.visible.first?.text == "Việc hôm qua")
+
             // Xem sau.
             model.dayOffset = AppModel.laterTab
             check("Xem sau starts empty, with notes as the new kind", model.visible.isEmpty && model.newKind == .note)
