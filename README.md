@@ -10,6 +10,11 @@
 </p>
 
 <p align="center">
+  <img src="https://img.shields.io/badge/macOS-15%20Sequoia%20or%20later-blue?logo=apple" alt="macOS 15 Sequoia or later">
+  <img src="https://img.shields.io/badge/Apple%20silicon%20%2B%20Intel-universal-blue" alt="Apple silicon and Intel">
+</p>
+
+<p align="center">
   <img src="docs/images/popover.png" alt="The TwodayNote popover: today's tasks with an overdue one marked in orange, an idea, and a focus session counting down" width="386">
 </p>
 
@@ -35,13 +40,19 @@
 - **Count in the icon.** The menu bar icon shows how many tasks are left today, and goes blank when you're done.
 - **Focus timer.** A 15, 25, 45, or 60 minute countdown at the bottom of the popover. The time left runs next to the menu bar icon, and a sound plays when it's over.
 - **Updates itself.** Once a day it checks GitHub for a newer release; one click downloads it, swaps it in, and opens it again. The version is in Settings.
-- **Settings.** Language, launch at login, global shortcut, carry-over, light or dark mode, Liquid Glass on or off (off gives the classic look from before macOS 26; macOS 26 and later), and accent color.
+- **Settings.** Language, launch at login, global shortcut, carry-over, light or dark mode, Liquid Glass on or off (on macOS 26 and later; off gives the classic look), and accent color.
 
 The interface is in Vietnamese or English (Settings > Chung > Ngôn ngữ).
 
 ## Download
 
 TwodayNote needs **macOS 15 Sequoia or later** and runs on both Apple silicon and Intel Macs.
+
+| macOS | Runs | Look |
+| --- | --- | --- |
+| 26 Tahoe and later | Yes | Liquid Glass, or the classic look from Settings |
+| 15 Sequoia | Yes, from version 0.4.1 | Classic |
+| 14 Sonoma and earlier | No | |
 
 1. Download `TwodayNote-<version>.dmg` from the [latest release](https://github.com/blakenguyen97/twoday-note/releases/latest).
 2. Open the DMG and drag **TwodayNote** into **Applications**.
