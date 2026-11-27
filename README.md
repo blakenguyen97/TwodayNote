@@ -35,13 +35,13 @@
 - **Count in the icon.** The menu bar icon shows how many tasks are left today, and goes blank when you're done.
 - **Focus timer.** A 15, 25, 45, or 60 minute countdown at the bottom of the popover. The time left runs next to the menu bar icon, and a sound plays when it's over.
 - **Updates itself.** Once a day it checks GitHub for a newer release; one click downloads it, swaps it in, and opens it again. The version is in Settings.
-- **Settings.** Language, launch at login, global shortcut, carry-over, light or dark mode, Liquid Glass on or off (off gives the classic look from before macOS 26), and accent color.
+- **Settings.** Language, launch at login, global shortcut, carry-over, light or dark mode, Liquid Glass on or off (off gives the classic look from before macOS 26; macOS 26 and later), and accent color.
 
 The interface is in Vietnamese or English (Settings > Chung > Ngôn ngữ).
 
 ## Download
 
-TwodayNote needs **macOS 26 or later** and runs on both Apple silicon and Intel Macs.
+TwodayNote needs **macOS 15 Sequoia or later** and runs on both Apple silicon and Intel Macs.
 
 1. Download `TwodayNote-<version>.dmg` from the [latest release](https://github.com/blakenguyen97/twoday-note/releases/latest).
 2. Open the DMG and drag **TwodayNote** into **Applications**.

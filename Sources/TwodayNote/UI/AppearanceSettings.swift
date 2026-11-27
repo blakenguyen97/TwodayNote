@@ -13,11 +13,14 @@ struct AppearanceSettings: View {
                 ForEach(AppearanceMode.allCases) { Text($0.title).tag($0.rawValue) }
             }
             .pickerStyle(.segmented)
-            Toggle(isOn: $liquidGlass) {
-                Text("Liquid Glass")
-                Text(L("Tắt để dùng giao diện cổ điển, như trước macOS 26."))
+            // Liquid Glass came with macOS 26; earlier versions have only the classic design.
+            if LiquidGlass.isAvailable {
+                Toggle(isOn: $liquidGlass) {
+                    Text("Liquid Glass")
+                    Text(L("Tắt để dùng giao diện cổ điển, như trước macOS 26."))
+                }
             }
-            if liquidGlass != LiquidGlass.isOn {
+            if LiquidGlass.isAvailable, liquidGlass != LiquidGlass.isOn {
                 // macOS picks the design when the app starts.
                 LabeledContent {
                     Button(L("Mở lại")) { LiquidGlass.relaunch() }

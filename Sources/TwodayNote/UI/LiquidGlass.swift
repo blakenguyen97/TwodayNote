@@ -13,8 +13,14 @@ enum LiquidGlass {
     static let key = "appearance.liquidGlass"
     static let compatibilityKey = "UIDesignRequiresCompatibility"
 
+    /// True on macOS 26 and later, the first with Liquid Glass. Before that the
+    /// app always has the classic design and Settings hides the switch.
+    static var isAvailable: Bool {
+        if #available(macOS 26, *) { true } else { false }
+    }
+
     /// The setting as it was at launch: what is on screen now.
-    static let isOn = wanted
+    static let isOn = isAvailable && wanted
 
     /// The setting now, which may wait for a relaunch. On unless turned off.
     /// bool(forKey:) also reads "NO" from a launch argument.
@@ -46,7 +52,7 @@ extension View {
     /// Liquid Glass is off.
     @ViewBuilder
     func floatingBackground<S: Shape>(in shape: S) -> some View {
-        if LiquidGlass.isOn {
+        if #available(macOS 26, *), LiquidGlass.isOn {
             glassEffect(.regular, in: shape)
         } else {
             background(.bar, in: shape)
